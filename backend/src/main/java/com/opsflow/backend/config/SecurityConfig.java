@@ -54,6 +54,10 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/audit-events/**").hasRole("ADMIN")
 
+                        .requestMatchers(HttpMethod.POST, "/api/services/*/health-check").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/services").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/services/**").hasRole("ADMIN")
+
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "OPERATOR")
 
