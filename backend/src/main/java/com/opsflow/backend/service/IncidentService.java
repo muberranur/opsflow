@@ -1,16 +1,21 @@
 package com.opsflow.backend.service;
 
+import com.opsflow.backend.dto.AddIncidentNoteRequest;
 import com.opsflow.backend.dto.CreateIncidentRequest;
 import com.opsflow.backend.dto.IncidentResponse;
+import com.opsflow.backend.dto.IncidentUpdateResponse;
 import com.opsflow.backend.dto.PageResponse;
 import com.opsflow.backend.dto.UpdateIncidentRequest;
 import com.opsflow.backend.entity.AuditAction;
 import com.opsflow.backend.entity.Incident;
 import com.opsflow.backend.entity.IncidentPriority;
 import com.opsflow.backend.entity.IncidentStatus;
+import com.opsflow.backend.entity.IncidentUpdate;
+import com.opsflow.backend.entity.IncidentUpdateType;
 import com.opsflow.backend.entity.User;
 import com.opsflow.backend.exception.ApiException;
 import com.opsflow.backend.repository.IncidentRepository;
+import com.opsflow.backend.repository.IncidentUpdateRepository;
 import com.opsflow.backend.repository.Specs;
 import com.opsflow.backend.repository.UserRepository;
 import com.opsflow.backend.security.CurrentUser;
@@ -31,15 +36,18 @@ public class IncidentService {
     static final String ENTITY_TYPE = "INCIDENT";
 
     private final IncidentRepository incidentRepository;
+    private final IncidentUpdateRepository updateRepository;
     private final UserRepository userRepository;
     private final AuditService auditService;
     private final MeterRegistry meterRegistry;
 
     public IncidentService(IncidentRepository incidentRepository,
+                           IncidentUpdateRepository updateRepository,
                            UserRepository userRepository,
                            AuditService auditService,
                            MeterRegistry meterRegistry) {
         this.incidentRepository = incidentRepository;
+        this.updateRepository = updateRepository;
         this.userRepository = userRepository;
         this.auditService = auditService;
         this.meterRegistry = meterRegistry;
@@ -103,6 +111,13 @@ public class IncidentService {
         auditService.record(actor, AuditAction.INCIDENT_CREATED, ENTITY_TYPE, saved.getId(),
                 "title=" + saved.getTitle() + ", priority=" + saved.getPriority());
 
+        addTimeline(saved.getId(), IncidentUpdateType.CREATED,
+                "Incident açıldı (öncelik: " + saved.getPriority() + ")", actor);
+        if (saved.getAssigneeId() != null) {
+            addTimeline(saved.getId(), IncidentUpdateType.ASSIGNMENT,
+                    "Sorumlu: " + userLabel(saved.getAssigneeId()), actor);
+        }
+
         // Prometheus: opsflow_incidents_created_total{priority="HIGH"}
         meterRegistry.counter("opsflow.incidents.created",
                 "priority", saved.getPriority().name()).increment();
@@ -129,17 +144,28 @@ public class IncidentService {
         }
         if (request.getPriority() != null && request.getPriority() != incident.getPriority()) {
             changes.add(change("priority", incident.getPriority(), request.getPriority()));
+            addTimeline(id, IncidentUpdateType.PRIORITY_CHANGE,
+                    "Öncelik: " + incident.getPriority() + " -> " + request.getPriority(), actor);
             incident.setPriority(request.getPriority());
         }
         if (request.getAssigneeId() != null
                 && !Objects.equals(request.getAssigneeId(), incident.getAssigneeId())) {
             validateAssignee(request.getAssigneeId());
             changes.add(change("assigneeId", incident.getAssigneeId(), request.getAssigneeId()));
+            addTimeline(id, IncidentUpdateType.ASSIGNMENT,
+                    "Sorumlu: " + userLabel(request.getAssigneeId()), actor);
             incident.setAssigneeId(request.getAssigneeId());
         }
         if (request.getStatus() != null && request.getStatus() != incident.getStatus()) {
             changes.add(change("status", incident.getStatus(), request.getStatus()));
+            addTimeline(id, IncidentUpdateType.STATUS_CHANGE,
+                    "Durum: " + incident.getStatus() + " -> " + request.getStatus(), actor);
             incident.changeStatus(request.getStatus());
+        }
+        // Durum değişikliğiyle birlikte yazılan not (ör. çözüm notu)
+        if (Specs.hasText(request.getNote())) {
+            addTimeline(id, IncidentUpdateType.NOTE, request.getNote().trim(), actor);
+            auditService.record(actor, AuditAction.INCIDENT_NOTE_ADDED, ENTITY_TYPE, id, null);
         }
 
         // flush: @PreUpdate (updatedAt) yanıt oluşturulmadan önce çalışsın
@@ -159,6 +185,38 @@ public class IncidentService {
         incidentRepository.delete(incident);
         auditService.record(actor, AuditAction.INCIDENT_DELETED, ENTITY_TYPE, id,
                 "title=" + incident.getTitle());
+    }
+
+    // Zaman çizelgesi: en eski kayıt önce
+    @Transactional(readOnly = true)
+    public List<IncidentUpdateResponse> getTimeline(Long id) {
+        findIncident(id);
+        return updateRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(id).stream()
+                .map(IncidentUpdateResponse::from)
+                .toList();
+    }
+
+    // Müdahale adımı / gözlem notu
+    @Transactional
+    public IncidentUpdateResponse addNote(Long id, AddIncidentNoteRequest request,
+                                          CurrentUser actor) {
+        findIncident(id);
+        IncidentUpdate update = addTimeline(id, IncidentUpdateType.NOTE,
+                request.note().trim(), actor);
+        auditService.record(actor, AuditAction.INCIDENT_NOTE_ADDED, ENTITY_TYPE, id, null);
+        return IncidentUpdateResponse.from(update);
+    }
+
+    private IncidentUpdate addTimeline(Long incidentId, IncidentUpdateType type, String message,
+                                       CurrentUser actor) {
+        return updateRepository.save(new IncidentUpdate(incidentId, type, message,
+                actor == null ? null : actor.id(), actor == null ? null : actor.email()));
+    }
+
+    private String userLabel(Long userId) {
+        return userRepository.findById(userId)
+                .map(user -> user.getName() + " <" + user.getEmail() + ">")
+                .orElse("#" + userId);
     }
 
     Incident findIncident(Long id) {

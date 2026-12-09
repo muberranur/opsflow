@@ -25,6 +25,18 @@ public class UpdateIncidentRequest {
     @Positive(message = "Sorumlu kullanıcı ID'si pozitif olmalıdır.")
     private Long assigneeId;
 
+    // İsteğe bağlı: zaman çizelgesine not olarak eklenir (ör. çözüm notu)
+    @Size(max = 4000, message = "Not en fazla 4000 karakter olabilir.")
+    private String note;
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
+    }
+
     public String getTitle() {
         return title;
     }

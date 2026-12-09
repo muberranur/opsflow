@@ -22,6 +22,6 @@ public record HealthCheckProperties(
         @DefaultValue("5s") Duration timeout,
         @DefaultValue("1s") Duration degradedThreshold,
         @DefaultValue("2") int failureThreshold,
-        @DefaultValue("7d") Duration retention
+        @DefaultValue("30d") Duration retention
 ) {
 }

@@ -24,6 +24,8 @@ import java.util.List;
  * - POST /api/auth/login: herkese açık
  * - /api/users: listeleme Admin/Operator, değişiklik yalnızca Admin
  * - Incident silme: yalnızca Admin
+ * - SLO tanımları: değişiklik yalnızca Admin
+ * - /api/integrations: JWT yerine entegrasyon token'ı (IntegrationTokenVerifier)
  * - Diğer GET istekleri: giriş yapmış herkes (Viewer dahil)
  * - Diğer tüm değiştirme istekleri (POST/PATCH/PUT/DELETE): Admin/Operator
  *   (Viewer hiçbir veriyi değiştiremez; yeni eklenen uç noktalar da varsayılan olarak korunur)
@@ -52,6 +54,10 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/actuator/info",
                                 "/actuator/prometheus").permitAll()
 
+                        // Makineden makineye (Alertmanager, yedekleme betiği): token kontrolü
+                        // IntegrationTokenVerifier interceptor'ında yapılır
+                        .requestMatchers(HttpMethod.POST, "/api/integrations/**").permitAll()
+
                         .requestMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole("ADMIN", "OPERATOR")
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
 
@@ -62,6 +68,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/services/*/health-check").hasAnyRole("ADMIN", "OPERATOR")
                         .requestMatchers(HttpMethod.POST, "/api/services").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/services/**").hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/slo/**").authenticated()
+                        .requestMatchers("/api/slo/**").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "OPERATOR")

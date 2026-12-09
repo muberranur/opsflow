@@ -13,6 +13,7 @@ import com.opsflow.backend.repository.HealthCheckRepository;
 import com.opsflow.backend.repository.MonitoredServiceRepository;
 import com.opsflow.backend.repository.Specs;
 import com.opsflow.backend.security.CurrentUser;
+import com.opsflow.backend.service.alert.AlertService;
 import com.opsflow.backend.service.health.HealthCheckService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.PageRequest;
@@ -40,15 +41,18 @@ public class ServiceCatalogService {
     private final HealthCheckRepository healthCheckRepository;
     private final HealthCheckService healthCheckService;
     private final AuditService auditService;
+    private final AlertService alertService;
 
     public ServiceCatalogService(MonitoredServiceRepository serviceRepository,
                                  HealthCheckRepository healthCheckRepository,
                                  HealthCheckService healthCheckService,
-                                 AuditService auditService) {
+                                 AuditService auditService,
+                                 AlertService alertService) {
         this.serviceRepository = serviceRepository;
         this.healthCheckRepository = healthCheckRepository;
         this.healthCheckService = healthCheckService;
         this.auditService = auditService;
+        this.alertService = alertService;
     }
 
     // Filtreli liste (FR-14). Envanter küçük olduğu için sayfalanmaz.
@@ -143,6 +147,10 @@ public class ServiceCatalogService {
         if (request.enabled() != null && request.enabled() != service.isEnabled()) {
             changes.add("enabled: " + service.isEnabled() + " -> " + request.enabled());
             service.setEnabled(request.enabled());
+            if (!request.enabled()) {
+                // Pasif servis izlenmez: açık sağlık alarmları da kapanır
+                alertService.resolveHealthAlerts(id);
+            }
         }
 
         MonitoredService saved = serviceRepository.saveAndFlush(service);

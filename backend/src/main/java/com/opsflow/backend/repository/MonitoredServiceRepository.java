@@ -19,4 +19,6 @@ public interface MonitoredServiceRepository
     List<MonitoredService> findByEnabledTrue();
 
     long countByEnabledTrueAndHealthStatus(HealthStatus status);
+
+    long countByEnabledFalse();
 }

@@ -20,6 +20,10 @@ public interface HealthCheckRepository extends JpaRepository<HealthCheck, Long> 
     long countByServiceIdAndCheckedAtGreaterThanEqualAndStatusIn(
             Long serviceId, LocalDateTime since, Collection<HealthStatus> statuses);
 
+    // Gecikme SLI'ı: yanıt vermiş ve eşikten hızlı kontroller
+    long countByServiceIdAndCheckedAtGreaterThanEqualAndStatusInAndResponseTimeMsLessThanEqual(
+            Long serviceId, LocalDateTime since, Collection<HealthStatus> statuses, Long maxResponseTimeMs);
+
     @Modifying
     @Query("delete from HealthCheck h where h.checkedAt < :before")
     int deleteOlderThan(LocalDateTime before);
