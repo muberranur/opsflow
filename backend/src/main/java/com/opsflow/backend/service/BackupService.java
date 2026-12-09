@@ -52,7 +52,7 @@ public class BackupService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "startedAt", "id");
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, BackupRecord::getStartedAt, BackupRecord::getId);
         return PageResponse.from(
                 backupRepository.findAll(spec, PageResponse.request(page, size, newestFirst)),
                 BackupRecordResponse::from);

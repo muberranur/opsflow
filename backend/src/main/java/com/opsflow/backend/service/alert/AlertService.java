@@ -88,7 +88,7 @@ public class AlertService {
             return cb.and(predicates.toArray(Predicate[]::new));
         };
 
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "startedAt", "id");
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, Alert::getStartedAt, Alert::getId);
 
         return PageResponse.from(
                 alertRepository.findAll(spec, PageResponse.request(page, size, newestFirst)),

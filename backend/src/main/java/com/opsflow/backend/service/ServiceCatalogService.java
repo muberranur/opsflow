@@ -80,7 +80,7 @@ public class ServiceCatalogService {
             return cb.and(predicates.toArray(Predicate[]::new));
         };
 
-        return serviceRepository.findAll(spec, Sort.by("name", "environment"))
+        return serviceRepository.findAll(spec, Sort.by(MonitoredService::getName, MonitoredService::getEnvironment))
                 .stream()
                 .map(ServiceResponse::from)
                 .toList();

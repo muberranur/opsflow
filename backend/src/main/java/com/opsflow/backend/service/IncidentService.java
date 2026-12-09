@@ -79,7 +79,7 @@ public class IncidentService {
             return cb.and(predicates.toArray(Predicate[]::new));
         };
 
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "startedAt", "id");
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, Incident::getStartedAt, Incident::getId);
 
         return PageResponse.from(
                 incidentRepository.findAll(spec, PageResponse.request(page, size, newestFirst)),

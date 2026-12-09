@@ -77,7 +77,7 @@ public class AuditService {
             return cb.and(predicates.toArray(Predicate[]::new));
         };
 
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, AuditEvent::getCreatedAt, AuditEvent::getId);
 
         return PageResponse.from(
                 auditEventRepository.findAll(spec, PageResponse.request(page, size, newestFirst)),

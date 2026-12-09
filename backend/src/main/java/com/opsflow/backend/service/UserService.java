@@ -41,7 +41,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll(Sort.by("id"))
+        return userRepository.findAll(Sort.by(User::getId))
                 .stream()
                 .map(UserResponse::from)
                 .toList();

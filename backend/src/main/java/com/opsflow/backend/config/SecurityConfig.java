@@ -35,7 +35,7 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JsonSecurityErrorHandler errorHandler)
             throws Exception {
 
@@ -103,13 +103,13 @@ public class SecurityConfig {
 
     // Şifreler BCrypt ile hash'lenir (hash'in başında {bcrypt} öneki saklanır)
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 
     // Frontend (React geliştirme sunucusu) için izin verilen kaynaklar
     @Bean
-    public CorsConfigurationSource corsConfigurationSource(
+    CorsConfigurationSource corsConfigurationSource(
             @Value("${opsflow.cors.allowed-origins}") List<String> allowedOrigins) {
 
         CorsConfiguration config = new CorsConfiguration();
