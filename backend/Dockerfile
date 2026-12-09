@@ -19,5 +19,6 @@ RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /app/target/*.jar app.jar
 USER app
 
-EXPOSE 8080
+# 8080: API, 8081: actuator (health, Prometheus metrikleri)
+EXPOSE 8080 8081
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

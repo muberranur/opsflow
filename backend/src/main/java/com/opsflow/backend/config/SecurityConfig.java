@@ -47,6 +47,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/error").permitAll()
 
+                        // Actuator ayrı (dışarıya kapalı) management portunda çalışır;
+                        // Prometheus ve container health check'leri token olmadan erişir
+                        .requestMatchers("/actuator/health/**", "/actuator/info",
+                                "/actuator/prometheus").permitAll()
+
                         .requestMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole("ADMIN", "OPERATOR")
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
 

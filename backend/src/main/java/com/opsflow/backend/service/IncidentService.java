@@ -14,6 +14,7 @@ import com.opsflow.backend.repository.IncidentRepository;
 import com.opsflow.backend.repository.Specs;
 import com.opsflow.backend.repository.UserRepository;
 import com.opsflow.backend.security.CurrentUser;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -32,13 +33,16 @@ public class IncidentService {
     private final IncidentRepository incidentRepository;
     private final UserRepository userRepository;
     private final AuditService auditService;
+    private final MeterRegistry meterRegistry;
 
     public IncidentService(IncidentRepository incidentRepository,
                            UserRepository userRepository,
-                           AuditService auditService) {
+                           AuditService auditService,
+                           MeterRegistry meterRegistry) {
         this.incidentRepository = incidentRepository;
         this.userRepository = userRepository;
         this.auditService = auditService;
+        this.meterRegistry = meterRegistry;
     }
 
     // Filtreli ve sayfalı liste (FR-14); en yeni olay önce
@@ -98,6 +102,10 @@ public class IncidentService {
 
         auditService.record(actor, AuditAction.INCIDENT_CREATED, ENTITY_TYPE, saved.getId(),
                 "title=" + saved.getTitle() + ", priority=" + saved.getPriority());
+
+        // Prometheus: opsflow_incidents_created_total{priority="HIGH"}
+        meterRegistry.counter("opsflow.incidents.created",
+                "priority", saved.getPriority().name()).increment();
 
         return IncidentResponse.from(saved);
     }

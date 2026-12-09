@@ -26,8 +26,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env dosyasında tanımlanmalı}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Loglar JSON (ECS formatı): Loki/Grafana'da alan bazlı aranabilir (NFR-05)
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:
       - "8080:8080"
+      # Actuator (health + /actuator/prometheus): yalnızca bu bilgisayardan erişilebilir
+      - "127.0.0.1:8081:8081"
     depends_on:
       postgres:
         condition: service_healthy
