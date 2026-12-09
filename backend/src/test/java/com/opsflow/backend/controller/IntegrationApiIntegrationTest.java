@@ -119,7 +119,7 @@ class IntegrationApiIntegrationTest {
     void backupScriptCanReportResult() throws Exception {
         String target = "db-" + UUID.randomUUID().toString().substring(0, 8);
 
-        mockMvc.perform(post("/api/integrations/backups")
+        String body = mockMvc.perform(post("/api/integrations/backups")
                         .header(HttpHeaders.AUTHORIZATION, TOKEN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -128,7 +128,16 @@ class IntegrationApiIntegrationTest {
                                  "sizeBytes": 1048576, "location": "/backups/opsflow.dump"}
                                 """.formatted(target)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.durationSeconds").value(90));
+                .andExpect(jsonPath("$.durationSeconds").value(90))
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) com.jayway.jsonpath.JsonPath.read(body, "$.id")).longValue();
+
+        mockMvc.perform(post("/api/integrations/backups/{id}/restore-test", id)
+                        .header(HttpHeaders.AUTHORIZATION, TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"succeeded\": true, \"notes\": \"12 tablo geri yüklendi\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.restoreSucceeded").value(true));
 
         mockMvc.perform(get("/api/backups").param("target", target).with(auth.viewer()))
                 .andExpect(jsonPath("$.content", hasSize(1)));

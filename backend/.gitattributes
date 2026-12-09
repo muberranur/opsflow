@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Container içinde çalışan betikler ve yapılandırmalar LF olmalı
+*.sh text eol=lf
+observability/** text eol=lf

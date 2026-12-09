@@ -3,6 +3,8 @@ package com.opsflow.backend.controller;
 import com.opsflow.backend.dto.AlertmanagerWebhook;
 import com.opsflow.backend.dto.BackupRecordResponse;
 import com.opsflow.backend.dto.CreateBackupRecordRequest;
+import com.opsflow.backend.dto.RestoreTestRequest;
+import com.opsflow.backend.dto.UpdateBackupRecordRequest;
 import com.opsflow.backend.service.BackupService;
 import com.opsflow.backend.service.alert.AlertmanagerService;
 import jakarta.validation.Valid;
@@ -42,5 +44,15 @@ public class IntegrationController {
             @Valid @RequestBody CreateBackupRecordRequest request) {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(backupService.record(request, null));
+    }
+
+    // Geri yükleme tatbikatı sonucu
+    @PostMapping("/backups/{id}/restore-test")
+    public ResponseEntity<BackupRecordResponse> restoreTest(
+            @PathVariable Long id,
+            @Valid @RequestBody RestoreTestRequest request) {
+
+        return ResponseEntity.ok(backupService.update(id, new UpdateBackupRecordRequest(
+                null, null, null, null, request.succeeded(), request.notes()), null));
     }
 }

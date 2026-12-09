@@ -1,0 +1,99 @@
+# Alert kuralları. Tetiklenen alarmlar Alertmanager üzerinden OpsFlow'a gelir
+# (POST /api/integrations/alertmanager) ve Alerts ekranında görünür.
+#
+# Etiketler: severity -> critical | warning | info
+#            service  -> OpsFlow envanterindeki servis adı (varsa alarm o servise bağlanır)
+#
+# Not: OpsFlow'un envanterdeki servisler için kendi sağlık kontrolü alarmları vardır;
+# burada onları tekrarlamıyoruz, platformun ve altyapının kendisini izliyoruz.
+groups:
+  - name: opsflow-backend
+    rules:
+      - alert: OpsFlowBackendDown
+        expr: up{job="opsflow-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: opsflow-backend
+        annotations:
+          summary: OpsFlow backend metriklerine erişilemiyor
+          description: Prometheus 1 dakikadır backend'i scrape edemiyor.
+
+      - alert: OpsFlowHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="opsflow-backend", status=~"5.."}[5m]))
+            /
+          sum(rate(http_server_requests_seconds_count{job="opsflow-backend"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: opsflow-backend
+        annotations:
+          summary: OpsFlow API hata oranı %5'in üstünde
+          description: "Son 5 dakikada 5xx oranı: {{ $value | humanizePercentage }}"
+
+      - alert: OpsFlowHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{job="opsflow-backend", uri!~"/actuator.*"}[5m]))
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+          service: opsflow-backend
+        annotations:
+          summary: OpsFlow API p95 gecikmesi 2 saniyenin üstünde
+          description: "p95: {{ $value | humanizeDuration }} (NFR-04 hedefi: 2 sn)"
+
+      - alert: OpsFlowHighHeapUsage
+        expr: |
+          sum(jvm_memory_used_bytes{job="opsflow-backend", area="heap"})
+            /
+          sum(jvm_memory_max_bytes{job="opsflow-backend", area="heap"} > 0) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          service: opsflow-backend
+        annotations:
+          summary: OpsFlow JVM heap kullanımı %90'ın üstünde
+
+  - name: host
+    rules:
+      - alert: HostHighCpu
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sunucu CPU kullanımı %90'ın üstünde
+          description: "CPU: {{ $value | printf \"%.0f\" }}%"
+
+      - alert: HostHighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sunucu bellek kullanımı %90'ın üstünde
+
+      - alert: HostLowDisk
+        expr: |
+          100 * node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"} < 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Diskte %10'dan az yer kaldı ({{ $labels.mountpoint }})"
+
+  - name: backup
+    rules:
+      # opsflow_backup_last_success_timestamp_seconds: OpsFlow'a bildirilen son başarılı yedek
+      - alert: BackupTooOld
+        expr: time() - opsflow_backup_last_success_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }} için 26 saattir başarılı yedek yok"
+          description: RPO hedefi 24 saat; yedekleme container'ının loglarını kontrol edin.

@@ -26,6 +26,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env dosyasında tanımlanmalı}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Alertmanager webhook'u ve yedekleme betiği bu token'la kimlik doğrular
+      INTEGRATION_TOKEN: ${INTEGRATION_TOKEN:?INTEGRATION_TOKEN .env dosyasında tanımlanmalı}
       # Loglar JSON (ECS formatı): Loki/Grafana'da alan bazlı aranabilir (NFR-05)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:
@@ -54,6 +56,136 @@ services:
     depends_on:
       - postgres
 
+  # ---------------------------------------------------------------------------
+  # Gözlemlenebilirlik: Prometheus (metrik), Alertmanager (alarm), Loki (log),
+  # Alloy (log toplama), Grafana (görselleştirme). Arayüzler yalnızca localhost'a açık.
+  # ---------------------------------------------------------------------------
+
+  # http://localhost:9090
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: opsflow-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - backend
+
+  # http://localhost:9093 - Prometheus alarmlarını OpsFlow'a iletir
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: opsflow-alertmanager
+    environment:
+      INTEGRATION_TOKEN: ${INTEGRATION_TOKEN}
+    # Alertmanager yapılandırması ortam değişkeni okuyamaz: token dosyaya yazılır
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        printf '%s' "$$INTEGRATION_TOKEN" > /tmp/integration-token &&
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml
+        --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./observability/alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+
+  # Docker host'unun CPU/bellek/disk/ağ metrikleri
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: opsflow-node-exporter
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($$|/)
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: opsflow-loki
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+
+  # Container loglarını Loki'ye gönderir. http://localhost:12345 (hata ayıklama arayüzü)
+  alloy:
+    image: grafana/alloy:v1.10.0
+    container_name: opsflow-alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+
+  # http://localhost:3000 - "OpsFlow - Genel Bakış" panosu hazır gelir
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: opsflow-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/opsflow-overview.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+
+  # ---------------------------------------------------------------------------
+  # Yedekleme (FR-15): periyodik pg_dump, sonuç OpsFlow'a bildirilir.
+  # Geri yükleme tatbikatı: docker compose exec backup /scripts/restore-test.sh
+  # ---------------------------------------------------------------------------
+  backup:
+    image: postgres:17-alpine
+    container_name: opsflow-backup
+    entrypoint: ["/bin/sh", "/scripts/backup-postgres.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DB_USERNAME:-postgres}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: ${DB_NAME:-opsflow}
+      INTEGRATION_TOKEN: ${INTEGRATION_TOKEN}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./scripts:/scripts:ro
+      - backup-data:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
 volumes:
   postgres-data:
   pgadmin-data:
+  prometheus-data:
+  alertmanager-data:
+  loki-data:
+  grafana-data:
+  backup-data:

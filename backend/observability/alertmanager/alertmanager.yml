@@ -1,0 +1,19 @@
+# Alertmanager: Prometheus alarmlarını gruplar ve OpsFlow'a iletir.
+# Token, container başlarken INTEGRATION_TOKEN ortam değişkeninden dosyaya yazılır
+# (Alertmanager yapılandırması ortam değişkeni desteklemez).
+route:
+  receiver: opsflow
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: opsflow
+    webhook_configs:
+      - url: http://backend:8080/api/integrations/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Token
+            credentials_file: /tmp/integration-token
