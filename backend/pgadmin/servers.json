@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "OpsFlow (Docker)",
+      "Group": "OpsFlow",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "opsflow",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}
