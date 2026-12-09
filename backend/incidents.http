@@ -1,6 +1,31 @@
+@baseUrl = http://localhost:8080/api
+
+# Önce "Giriş yap" isteğini çalıştırın; diğer istekler dönen token'ı otomatik kullanır.
+# Admin bilgileri .env dosyasından okunur (şifre bu dosyaya yazılmaz).
+
+### Giriş yap (Admin)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$dotenv ADMIN_EMAIL}}",
+  "password": "{{$dotenv ADMIN_PASSWORD}}"
+}
+
+###
+
+@token = {{login.response.body.accessToken}}
+
+### Oturum açan kullanıcı
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+###
 
 ### Yeni olay oluştur
-POST http://localhost:8080/api/incidents
+POST {{baseUrl}}/incidents
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -12,17 +37,20 @@ Content-Type: application/json
 ###
 
 ### Tüm olayları getir
-GET http://localhost:8080/api/incidents
+GET {{baseUrl}}/incidents
+Authorization: Bearer {{token}}
 
 ###
 
 ### ID ile olay getir
-GET http://localhost:8080/api/incidents/1
+GET {{baseUrl}}/incidents/1
+Authorization: Bearer {{token}}
 
 ###
 
-### Olayı üstlen (yalnızca gönderilen alanlar değişir)
-PATCH http://localhost:8080/api/incidents/1
+### Olayı üstlen (yalnızca gönderilen alanlar değişir; assigneeId gerçek bir kullanıcı olmalı)
+PATCH {{baseUrl}}/incidents/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -33,7 +61,8 @@ Content-Type: application/json
 ###
 
 ### Müdahaleye başla, önceliği yükselt
-PATCH http://localhost:8080/api/incidents/1
+PATCH {{baseUrl}}/incidents/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -44,7 +73,8 @@ Content-Type: application/json
 ###
 
 ### Olayı çöz (resolvedAt otomatik dolar)
-PATCH http://localhost:8080/api/incidents/1
+PATCH {{baseUrl}}/incidents/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -54,18 +84,66 @@ Content-Type: application/json
 
 ###
 
-### Incident sil
-DELETE http://localhost:8080/api/incidents/1
+### Olayı sil (yalnızca Admin)
+DELETE {{baseUrl}}/incidents/1
+Authorization: Bearer {{token}}
 
 ###
 
-### Silme sonrası tüm kayıtları getir
-GET http://localhost:8080/api/incidents
+### ---------- Kullanıcı yönetimi (Admin) ----------
+
+### Kullanıcıları listele
+GET {{baseUrl}}/users
+Authorization: Bearer {{token}}
 
 ###
 
-### Validation testi - boş başlık
-POST http://localhost:8080/api/incidents
+### Operator kullanıcısı oluştur
+POST {{baseUrl}}/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Nöbetçi Operatör",
+  "email": "operator@opsflow.dev",
+  "password": "operator-pass-1",
+  "role": "OPERATOR"
+}
+
+###
+
+### Kullanıcıyı pasife al (id'yi listeden kontrol edin)
+PATCH {{baseUrl}}/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "enabled": false
+}
+
+###
+
+### ---------- Hata senaryoları ----------
+
+### Token olmadan istek (401 döner)
+GET {{baseUrl}}/incidents
+
+###
+
+### Yanlış şifre (401 döner)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$dotenv ADMIN_EMAIL}}",
+  "password": "yanlis-sifre"
+}
+
+###
+
+### Validation testi - boş başlık (400 döner)
+POST {{baseUrl}}/incidents
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -76,8 +154,9 @@ Content-Type: application/json
 
 ###
 
-### Validation testi - priority eksik
-POST http://localhost:8080/api/incidents
+### Validation testi - priority eksik (400 döner)
+POST {{baseUrl}}/incidents
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -88,7 +167,8 @@ Content-Type: application/json
 ###
 
 ### Hata testi - geçersiz priority değeri (400 döner)
-POST http://localhost:8080/api/incidents
+POST {{baseUrl}}/incidents
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {

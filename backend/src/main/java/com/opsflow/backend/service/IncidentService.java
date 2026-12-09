@@ -5,7 +5,10 @@ import com.opsflow.backend.dto.IncidentResponse;
 import com.opsflow.backend.dto.UpdateIncidentRequest;
 import com.opsflow.backend.entity.Incident;
 import com.opsflow.backend.entity.IncidentStatus;
+import com.opsflow.backend.entity.User;
+import com.opsflow.backend.exception.ApiException;
 import com.opsflow.backend.repository.IncidentRepository;
+import com.opsflow.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,9 +19,25 @@ import java.util.Optional;
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
+    private final UserRepository userRepository;
 
-    public IncidentService(IncidentRepository incidentRepository) {
+    public IncidentService(IncidentRepository incidentRepository,
+                           UserRepository userRepository) {
         this.incidentRepository = incidentRepository;
+        this.userRepository = userRepository;
+    }
+
+    // Sorumlu olarak yalnızca var olan ve aktif bir kullanıcı atanabilir
+    private void validateAssignee(Long assigneeId) {
+        if (assigneeId == null) {
+            return;
+        }
+        boolean activeUser = userRepository.findById(assigneeId)
+                .map(User::isEnabled)
+                .orElse(false);
+        if (!activeUser) {
+            throw ApiException.badRequest("Sorumlu kullanıcı bulunamadı veya pasif.");
+        }
     }
 
     // Tüm olayları getir
@@ -40,6 +59,8 @@ public class IncidentService {
     // Yeni olay oluştur (her zaman OPEN durumunda başlar)
     @Transactional
     public IncidentResponse createIncident(CreateIncidentRequest request) {
+
+        validateAssignee(request.getAssigneeId());
 
         Incident incident = new Incident(
                 request.getTitle(),
@@ -71,6 +92,7 @@ public class IncidentService {
                 incident.setPriority(request.getPriority());
             }
             if (request.getAssigneeId() != null) {
+                validateAssignee(request.getAssigneeId());
                 incident.setAssigneeId(request.getAssigneeId());
             }
             if (request.getStatus() != null) {
