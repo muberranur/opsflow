@@ -48,7 +48,7 @@ public class AdminBootstrap implements ApplicationRunner {
             return;
         }
 
-        userService.createUser(new CreateUserRequest("Admin", email, password, Role.ADMIN));
+        userService.createUser(new CreateUserRequest("Admin", email, password, Role.ADMIN), null);
         log.info("İlk admin kullanıcısı oluşturuldu: {}", UserService.normalizeEmail(email));
     }
 }

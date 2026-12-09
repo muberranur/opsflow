@@ -1,15 +1,17 @@
-
 package com.opsflow.backend.controller;
 
 import com.opsflow.backend.dto.CreateIncidentRequest;
 import com.opsflow.backend.dto.IncidentResponse;
+import com.opsflow.backend.dto.PageResponse;
 import com.opsflow.backend.dto.UpdateIncidentRequest;
+import com.opsflow.backend.entity.IncidentPriority;
+import com.opsflow.backend.entity.IncidentStatus;
+import com.opsflow.backend.security.CurrentUser;
 import com.opsflow.backend.service.IncidentService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/incidents")
@@ -21,55 +23,48 @@ public class IncidentController {
         this.incidentService = incidentService;
     }
 
-    // Tüm olayları getir
+    // Filtreli liste: ?status=OPEN&priority=HIGH&assigneeId=3&q=disk&page=0&size=20
     @GetMapping
-    public ResponseEntity<List<IncidentResponse>> getAllIncidents() {
-        return ResponseEntity.ok(incidentService.getAllIncidents());
+    public ResponseEntity<PageResponse<IncidentResponse>> searchIncidents(
+            @RequestParam(required = false) IncidentStatus status,
+            @RequestParam(required = false) IncidentPriority priority,
+            @RequestParam(required = false) Long assigneeId,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + PageResponse.DEFAULT_SIZE) int size) {
+
+        return ResponseEntity.ok(
+                incidentService.searchIncidents(status, priority, assigneeId, q, page, size));
     }
 
-    // ID'ye göre olay getir
     @GetMapping("/{id}")
-    public ResponseEntity<IncidentResponse> getIncidentById(
-            @PathVariable Long id) {
-
-        return incidentService.getIncidentById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<IncidentResponse> getIncident(@PathVariable Long id) {
+        return ResponseEntity.ok(incidentService.getIncident(id));
     }
 
-    // Yeni olay oluştur
     @PostMapping
     public ResponseEntity<IncidentResponse> createIncident(
-            @Valid @RequestBody CreateIncidentRequest request) {
-        IncidentResponse createdIncident =
-                incidentService.createIncident(request);
+            @Valid @RequestBody CreateIncidentRequest request,
+            CurrentUser currentUser) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(createdIncident);
+                .body(incidentService.createIncident(request, currentUser));
     }
 
-    // Olayı kısmi güncelle (yalnızca gönderilen alanlar değişir)
+    // Kısmi güncelleme (yalnızca gönderilen alanlar değişir)
     @PatchMapping("/{id}")
     public ResponseEntity<IncidentResponse> updateIncident(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateIncidentRequest request) {
+            @Valid @RequestBody UpdateIncidentRequest request,
+            CurrentUser currentUser) {
 
-        return incidentService.updateIncident(id, request)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(incidentService.updateIncident(id, request, currentUser));
     }
 
-    // Olayı sil
+    // Yalnızca Admin (SecurityConfig)
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteIncident(
-            @PathVariable Long id) {
-
-        boolean deleted = incidentService.deleteIncident(id);
-
-        if (deleted) {
-            return ResponseEntity.noContent().build();
-        }
-
-        return ResponseEntity.notFound().build();
+    public ResponseEntity<Void> deleteIncident(@PathVariable Long id, CurrentUser currentUser) {
+        incidentService.deleteIncident(id, currentUser);
+        return ResponseEntity.noContent().build();
     }
 }

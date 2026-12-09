@@ -1,6 +1,7 @@
 package com.opsflow.backend.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import com.opsflow.backend.TestAuth;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,28 +11,29 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
-import static com.opsflow.backend.controller.IncidentApiIntegrationTest.asRole;
-import static org.hamcrest.Matchers.notNullValue;
-import static org.hamcrest.Matchers.not;
+import static com.opsflow.backend.TestAuth.ADMIN_EMAIL;
+import static com.opsflow.backend.TestAuth.ADMIN_PASSWORD;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Giriş (FR-01), rol kontrolü (FR-02, NFR-02) ve kullanıcı yönetimi testleri.
- * Testlerde ilk admin, test application.properties'teki bilgilerle oluşturulur.
+ * Giriş (FR-01), rol kontrolü (FR-02, NFR-02), kullanıcı yönetimi ve audit (FR-13) testleri.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthAndAccessIntegrationTest {
 
-    private static final String ADMIN_EMAIL = "admin@test.local";
-    private static final String ADMIN_PASSWORD = "admin-test-password";
-
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private TestAuth auth;
 
     private String login(String email, String password) throws Exception {
         String body = mockMvc.perform(post("/api/auth/login")
@@ -45,7 +47,7 @@ class AuthAndAccessIntegrationTest {
     }
 
     private long createUser(String role, String email, String password) throws Exception {
-        String body = mockMvc.perform(post("/api/users").with(asRole("ADMIN"))
+        String body = mockMvc.perform(post("/api/users").with(auth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Test", "email": "%s", "password": "%s", "role": "%s"}
@@ -104,7 +106,7 @@ class AuthAndAccessIntegrationTest {
         String email = uniqueEmail();
         long id = createUser("OPERATOR", email, "password123");
 
-        mockMvc.perform(patch("/api/users/{id}", id).with(asRole("ADMIN"))
+        mockMvc.perform(patch("/api/users/{id}", id).with(auth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"enabled": false}
@@ -120,11 +122,9 @@ class AuthAndAccessIntegrationTest {
     }
 
     @Test
-    void passwordIsStoredAsBcryptHash() throws Exception {
-        // Oluşturulan kullanıcı giriş yapabiliyorsa hash doğrulaması çalışıyor demektir;
-        // yanıtta şifre veya hash dönmemeli
+    void responsesNeverContainPasswordOrHash() throws Exception {
         String email = uniqueEmail();
-        mockMvc.perform(post("/api/users").with(asRole("ADMIN"))
+        mockMvc.perform(post("/api/users").with(auth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Test", "email": "%s", "password": "password123", "role": "VIEWER"}
@@ -155,17 +155,17 @@ class AuthAndAccessIntegrationTest {
 
     @Test
     void viewerCanReadButCannotModify() throws Exception {
-        mockMvc.perform(get("/api/incidents").with(asRole("VIEWER")))
+        mockMvc.perform(get("/api/incidents").with(auth.viewer()))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/incidents").with(asRole("VIEWER"))
+        mockMvc.perform(post("/api/incidents").with(auth.viewer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title": "Test", "priority": "LOW"}
                                 """))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(patch("/api/incidents/1").with(asRole("VIEWER"))
+        mockMvc.perform(patch("/api/incidents/1").with(auth.viewer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden());
@@ -173,18 +173,18 @@ class AuthAndAccessIntegrationTest {
 
     @Test
     void operatorCannotDeleteIncidents() throws Exception {
-        mockMvc.perform(delete("/api/incidents/1").with(asRole("OPERATOR")))
+        mockMvc.perform(delete("/api/incidents/1").with(auth.operator()))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void onlyAdminCanManageUsers() throws Exception {
-        mockMvc.perform(get("/api/users").with(asRole("OPERATOR")))
+        mockMvc.perform(get("/api/users").with(auth.operator()))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/users").with(asRole("VIEWER")))
+        mockMvc.perform(get("/api/users").with(auth.viewer()))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/users").with(asRole("OPERATOR"))
+        mockMvc.perform(post("/api/users").with(auth.operator())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "X", "email": "%s", "password": "password123", "role": "ADMIN"}
@@ -199,7 +199,7 @@ class AuthAndAccessIntegrationTest {
         String email = uniqueEmail();
         createUser("VIEWER", email, "password123");
 
-        mockMvc.perform(post("/api/users").with(asRole("ADMIN"))
+        mockMvc.perform(post("/api/users").with(auth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Test", "email": "%s", "password": "password123", "role": "VIEWER"}
@@ -209,7 +209,7 @@ class AuthAndAccessIntegrationTest {
 
     @Test
     void shortPasswordIsRejected() throws Exception {
-        mockMvc.perform(post("/api/users").with(asRole("ADMIN"))
+        mockMvc.perform(post("/api/users").with(auth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Test", "email": "%s", "password": "kisa", "role": "VIEWER"}
@@ -220,16 +220,72 @@ class AuthAndAccessIntegrationTest {
 
     @Test
     void lastActiveAdminCannotBeDemoted() throws Exception {
-        String token = login(ADMIN_EMAIL, ADMIN_PASSWORD);
-        String me = mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
-                .andReturn().getResponse().getContentAsString();
-        long adminId = ((Number) JsonPath.read(me, "$.id")).longValue();
+        long adminId = auth.userId(com.opsflow.backend.entity.Role.ADMIN);
 
-        mockMvc.perform(patch("/api/users/{id}", adminId).with(asRole("ADMIN"))
+        mockMvc.perform(patch("/api/users/{id}", adminId).with(auth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"role": "VIEWER"}
                                 """))
                 .andExpect(status().isConflict());
+    }
+
+    // --- Audit kaydı (FR-13) ---
+
+    @Test
+    void criticalActionsAreAudited() throws Exception {
+        String email = uniqueEmail();
+        long userId = createUser("OPERATOR", email, "password123");
+
+        mockMvc.perform(get("/api/audit-events").with(auth.admin())
+                        .param("entityType", "USER")
+                        .param("entityId", String.valueOf(userId))
+                        .param("action", "USER_CREATED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].actorId").value(auth.userId(com.opsflow.backend.entity.Role.ADMIN)))
+                .andExpect(jsonPath("$.content[0].details", containsString(email)));
+    }
+
+    @Test
+    void failedLoginIsAuditedEvenThoughRequestFails() throws Exception {
+        String email = uniqueEmail();
+        createUser("VIEWER", email, "password123");
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s", "password": "wrong-password"}
+                                """.formatted(email)))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/audit-events").with(auth.admin())
+                        .param("action", "LOGIN_FAILED"))
+                .andExpect(jsonPath("$.totalElements", greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.content[0].details", containsString(email)));
+    }
+
+    @Test
+    void passwordIsNeverWrittenToAuditLog() throws Exception {
+        long id = createUser("VIEWER", uniqueEmail(), "password123");
+
+        mockMvc.perform(patch("/api/users/{id}", id).with(auth.admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password": "new-secret-pass"}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/audit-events").with(auth.admin())
+                        .param("entityId", String.valueOf(id))
+                        .param("action", "USER_UPDATED"))
+                .andExpect(jsonPath("$.content[0].details").value("password reset"))
+                .andExpect(content().string(not(containsString("new-secret-pass"))));
+    }
+
+    @Test
+    void onlyAdminCanReadAuditLog() throws Exception {
+        mockMvc.perform(get("/api/audit-events").with(auth.operator()))
+                .andExpect(status().isForbidden());
     }
 }

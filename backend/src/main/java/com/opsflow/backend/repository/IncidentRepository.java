@@ -1,11 +1,14 @@
-
 package com.opsflow.backend.repository;
 
 import com.opsflow.backend.entity.Incident;
+import com.opsflow.backend.entity.IncidentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-@Repository
-public interface IncidentRepository extends JpaRepository<Incident, Long> {
+import java.util.Collection;
 
+public interface IncidentRepository
+        extends JpaRepository<Incident, Long>, JpaSpecificationExecutor<Incident> {
+
+    long countByStatusIn(Collection<IncidentStatus> statuses);
 }

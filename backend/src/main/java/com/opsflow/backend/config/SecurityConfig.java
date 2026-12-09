@@ -52,6 +52,8 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.DELETE, "/api/incidents/**").hasRole("ADMIN")
 
+                        .requestMatchers("/api/audit-events/**").hasRole("ADMIN")
+
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "OPERATOR")
 

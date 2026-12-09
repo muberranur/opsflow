@@ -3,6 +3,7 @@ package com.opsflow.backend.controller;
 import com.opsflow.backend.dto.CreateUserRequest;
 import com.opsflow.backend.dto.UpdateUserRequest;
 import com.opsflow.backend.dto.UserResponse;
+import com.opsflow.backend.security.CurrentUser;
 import com.opsflow.backend.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,16 +35,18 @@ public class UserController {
 
     @PostMapping
     public ResponseEntity<UserResponse> createUser(
-            @Valid @RequestBody CreateUserRequest request) {
+            @Valid @RequestBody CreateUserRequest request,
+            CurrentUser currentUser) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(userService.createUser(request));
+                .body(userService.createUser(request, currentUser));
     }
 
     // Kullanıcılar silinmez, pasife alınır (enabled=false); geçmiş kayıtlar korunur
     @PatchMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateUserRequest request) {
-        return ResponseEntity.ok(userService.updateUser(id, request));
+            @Valid @RequestBody UpdateUserRequest request,
+            CurrentUser currentUser) {
+        return ResponseEntity.ok(userService.updateUser(id, request, currentUser));
     }
 }

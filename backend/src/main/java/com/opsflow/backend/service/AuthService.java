@@ -3,9 +3,11 @@ package com.opsflow.backend.service;
 import com.opsflow.backend.dto.LoginRequest;
 import com.opsflow.backend.dto.LoginResponse;
 import com.opsflow.backend.dto.UserResponse;
+import com.opsflow.backend.entity.AuditAction;
 import com.opsflow.backend.entity.User;
 import com.opsflow.backend.exception.ApiException;
 import com.opsflow.backend.repository.UserRepository;
+import com.opsflow.backend.security.CurrentUser;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +34,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final Duration tokenTtl;
+    private final AuditService auditService;
 
     // Kullanıcı bulunamasa da şifre karşılaştırması yapılır; böylece yanıt süresinden
     // e-postanın kayıtlı olup olmadığı anlaşılamaz.
@@ -40,26 +43,35 @@ public class AuthService {
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
                        JwtEncoder jwtEncoder,
-                       @Value("${opsflow.jwt.ttl:PT1H}") Duration tokenTtl) {
+                       @Value("${opsflow.jwt.ttl:PT1H}") Duration tokenTtl,
+                       AuditService auditService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.tokenTtl = tokenTtl;
+        this.auditService = auditService;
         this.dummyHash = passwordEncoder.encode("timing-attack-dummy-password");
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse login(LoginRequest request) {
 
-        Optional<User> found = userRepository.findByEmail(
-                UserService.normalizeEmail(request.email()));
+        String email = UserService.normalizeEmail(request.email());
+        Optional<User> found = userRepository.findByEmail(email);
 
         String hash = found.map(User::getPasswordHash).orElse(dummyHash);
         boolean passwordMatches = passwordEncoder.matches(request.password(), hash);
 
-        User user = found
-                .filter(u -> passwordMatches && u.isEnabled())
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS));
+        if (found.isEmpty() || !passwordMatches || !found.get().isEnabled()) {
+            // Hatalı deneme, istek 401 ile sonlansa da kayıt altına alınır (kaba kuvvet tespiti)
+            auditService.recordIndependently(null, AuditAction.LOGIN_FAILED, "USER",
+                    found.map(User::getId).orElse(null), "email=" + email);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS);
+        }
+
+        User user = found.get();
+        auditService.record(new CurrentUser(user.getId(), user.getEmail()),
+                AuditAction.LOGIN_SUCCEEDED, "USER", user.getId(), null);
 
         return new LoginResponse(
                 issueToken(user),
