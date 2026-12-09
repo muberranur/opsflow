@@ -1,0 +1,66 @@
+
+### Yeni olay oluştur
+POST http://localhost:8080/api/incidents
+Content-Type: application/json
+
+{
+  "title": "Sunucu bağlantısı kesildi",
+  "description": "Ana sunucuya erişilemiyor.",
+  "priority": "HIGH"
+}
+
+###
+
+### Tüm olayları getir
+GET http://localhost:8080/api/incidents
+
+###
+
+### ID ile olay getir
+GET http://localhost:8080/api/incidents/1
+
+###
+
+### Olayı güncelle
+PUT http://localhost:8080/api/incidents/1
+Content-Type: application/json
+
+{
+  "title": "Sunucu bağlantısı düzeltildi",
+  "description": "Sunucu bağlantısı yeniden kontrol edilecek.",
+  "status": "IN_PROGRESS",
+  "priority": "CRITICAL"
+}
+
+###
+
+### Incident sil
+DELETE http://localhost:8080/api/incidents/1
+
+###
+
+### Silme sonrası tüm kayıtları getir
+GET http://localhost:8080/api/incidents
+
+###
+
+### Validation testi - boş başlık
+POST http://localhost:8080/api/incidents
+Content-Type: application/json
+
+{
+  "title": "",
+  "description": "Test açıklaması",
+  "priority": "HIGH"
+}
+
+###
+
+### Validation testi - priority eksik
+POST http://localhost:8080/api/incidents
+Content-Type: application/json
+
+{
+  "title": "Test incident",
+  "description": "Priority gönderilmedi"
+}
