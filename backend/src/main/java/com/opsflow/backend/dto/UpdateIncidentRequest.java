@@ -3,13 +3,27 @@ package com.opsflow.backend.dto;
 
 import com.opsflow.backend.entity.IncidentPriority;
 import com.opsflow.backend.entity.IncidentStatus;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
+/**
+ * PATCH isteği: yalnızca gönderilen (null olmayan) alanlar güncellenir.
+ */
 public class UpdateIncidentRequest {
 
+    @Size(max = 200, message = "Incident başlığı en fazla 200 karakter olabilir.")
+    @Pattern(regexp = "(?s).*\\S.*", message = "Incident başlığı boş olamaz.")
     private String title;
+
     private String description;
+
     private IncidentStatus status;
+
     private IncidentPriority priority;
+
+    @Positive(message = "Sorumlu kullanıcı ID'si pozitif olmalıdır.")
+    private Long assigneeId;
 
     public String getTitle() {
         return title;
@@ -41,5 +55,13 @@ public class UpdateIncidentRequest {
 
     public void setPriority(IncidentPriority priority) {
         this.priority = priority;
+    }
+
+    public Long getAssigneeId() {
+        return assigneeId;
+    }
+
+    public void setAssigneeId(Long assigneeId) {
+        this.assigneeId = assigneeId;
     }
 }

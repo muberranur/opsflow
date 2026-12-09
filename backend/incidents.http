@@ -21,15 +21,35 @@ GET http://localhost:8080/api/incidents/1
 
 ###
 
-### Olayı güncelle
-PUT http://localhost:8080/api/incidents/1
+### Olayı üstlen (yalnızca gönderilen alanlar değişir)
+PATCH http://localhost:8080/api/incidents/1
 Content-Type: application/json
 
 {
-  "title": "Sunucu bağlantısı düzeltildi",
-  "description": "Sunucu bağlantısı yeniden kontrol edilecek.",
+  "status": "ACKNOWLEDGED",
+  "assigneeId": 1
+}
+
+###
+
+### Müdahaleye başla, önceliği yükselt
+PATCH http://localhost:8080/api/incidents/1
+Content-Type: application/json
+
+{
   "status": "IN_PROGRESS",
   "priority": "CRITICAL"
+}
+
+###
+
+### Olayı çöz (resolvedAt otomatik dolar)
+PATCH http://localhost:8080/api/incidents/1
+Content-Type: application/json
+
+{
+  "status": "RESOLVED",
+  "description": "Ağ anahtarı yeniden başlatıldı, bağlantı geri geldi."
 }
 
 ###
@@ -63,4 +83,15 @@ Content-Type: application/json
 {
   "title": "Test incident",
   "description": "Priority gönderilmedi"
+}
+
+###
+
+### Hata testi - geçersiz priority değeri (400 döner)
+POST http://localhost:8080/api/incidents
+Content-Type: application/json
+
+{
+  "title": "Test incident",
+  "priority": "URGENT"
 }

@@ -49,11 +49,11 @@ public class IncidentController {
                 .body(createdIncident);
     }
 
-    // Olayı güncelle
-    @PutMapping("/{id}")
+    // Olayı kısmi güncelle (yalnızca gönderilen alanlar değişir)
+    @PatchMapping("/{id}")
     public ResponseEntity<IncidentResponse> updateIncident(
             @PathVariable Long id,
-            @RequestBody UpdateIncidentRequest request) {
+            @Valid @RequestBody UpdateIncidentRequest request) {
 
         return incidentService.updateIncident(id, request)
                 .map(ResponseEntity::ok)

@@ -1,4 +1,3 @@
-
 package com.opsflow.backend.service;
 
 import com.opsflow.backend.dto.CreateIncidentRequest;
@@ -8,6 +7,7 @@ import com.opsflow.backend.entity.Incident;
 import com.opsflow.backend.entity.IncidentStatus;
 import com.opsflow.backend.repository.IncidentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,20 +22,23 @@ public class IncidentService {
     }
 
     // Tüm olayları getir
+    @Transactional(readOnly = true)
     public List<IncidentResponse> getAllIncidents() {
         return incidentRepository.findAll()
                 .stream()
-                .map(this::convertToResponse)
+                .map(IncidentResponse::from)
                 .toList();
     }
 
     // ID'ye göre olay getir
+    @Transactional(readOnly = true)
     public Optional<IncidentResponse> getIncidentById(Long id) {
         return incidentRepository.findById(id)
-                .map(this::convertToResponse);
+                .map(IncidentResponse::from);
     }
 
-    // Yeni olay oluştur
+    // Yeni olay oluştur (her zaman OPEN durumunda başlar)
+    @Transactional
     public IncidentResponse createIncident(CreateIncidentRequest request) {
 
         Incident incident = new Incident(
@@ -44,49 +47,48 @@ public class IncidentService {
                 IncidentStatus.OPEN,
                 request.getPriority()
         );
+        incident.setAssigneeId(request.getAssigneeId());
+        incident.setStartedAt(request.getStartedAt());
 
-        Incident savedIncident = incidentRepository.save(incident);
-
-        return convertToResponse(savedIncident);
+        return IncidentResponse.from(incidentRepository.save(incident));
     }
 
-    // Olayı güncelle
+    // Olayı kısmi güncelle: yalnızca istekte gönderilen alanlar değişir
+    @Transactional
     public Optional<IncidentResponse> updateIncident(
             Long id,
             UpdateIncidentRequest request) {
 
         return incidentRepository.findById(id).map(incident -> {
 
-            incident.setTitle(request.getTitle());
-            incident.setDescription(request.getDescription());
-            incident.setStatus(request.getStatus());
-            incident.setPriority(request.getPriority());
+            if (request.getTitle() != null) {
+                incident.setTitle(request.getTitle());
+            }
+            if (request.getDescription() != null) {
+                incident.setDescription(request.getDescription());
+            }
+            if (request.getPriority() != null) {
+                incident.setPriority(request.getPriority());
+            }
+            if (request.getAssigneeId() != null) {
+                incident.setAssigneeId(request.getAssigneeId());
+            }
+            if (request.getStatus() != null) {
+                incident.changeStatus(request.getStatus());
+            }
 
-            Incident updatedIncident = incidentRepository.save(incident);
-
-            return convertToResponse(updatedIncident);
+            // flush: @PreUpdate (updatedAt) yanıt oluşturulmadan önce çalışsın
+            return IncidentResponse.from(incidentRepository.saveAndFlush(incident));
         });
     }
 
     // Olayı sil
+    @Transactional
     public boolean deleteIncident(Long id) {
 
         return incidentRepository.findById(id).map(incident -> {
             incidentRepository.delete(incident);
             return true;
         }).orElse(false);
-    }
-
-    // Entity nesnesini Response DTO'ya dönüştür
-    private IncidentResponse convertToResponse(Incident incident) {
-
-        return new IncidentResponse(
-                incident.getId(),
-                incident.getTitle(),
-                incident.getDescription(),
-                incident.getStatus(),
-                incident.getPriority(),
-                incident.getCreatedAt()
-        );
     }
 }
