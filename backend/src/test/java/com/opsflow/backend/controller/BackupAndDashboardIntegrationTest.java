@@ -9,8 +9,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,16 +61,15 @@ class BackupAndDashboardIntegrationTest {
         String summary = mockMvc.perform(get("/api/backups/summary").with(auth.viewer()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
+        // Filtre ifadesi her zaman liste döner (bu hedef için tek eleman)
         String base = "$[?(@.target == '" + target + "')]";
-        org.assertj.core.api.Assertions.assertThat(
-                        (java.util.List<Object>) JsonPath.read(summary, base + ".lastRun.status"))
-                .containsExactly("FAILED");
-        org.assertj.core.api.Assertions.assertThat(
-                        (java.util.List<Object>) JsonPath.read(summary, base + ".lastSuccess.id"))
-                .containsExactly((int) success);
-        org.assertj.core.api.Assertions.assertThat(
-                        (java.util.List<Object>) JsonPath.read(summary, base + ".lastRestoreTest.id"))
-                .containsExactly((int) success);
+        List<String> lastRunStatus = JsonPath.read(summary, base + ".lastRun.status");
+        List<Integer> lastSuccessId = JsonPath.read(summary, base + ".lastSuccess.id");
+        List<Integer> lastRestoreTestId = JsonPath.read(summary, base + ".lastRestoreTest.id");
+
+        assertThat(lastRunStatus).containsExactly("FAILED");
+        assertThat(lastSuccessId).containsExactly((int) success);
+        assertThat(lastRestoreTestId).containsExactly((int) success);
     }
 
     @Test

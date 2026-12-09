@@ -1,0 +1,35 @@
+{
+  "properties": [
+    {
+      "name": "opsflow.jwt.secret",
+      "type": "java.lang.String",
+      "description": "JWT imza anahtarı (HS256). En az 32 karakter, rastgele olmalı. Ortam değişkeni: JWT_SECRET."
+    },
+    {
+      "name": "opsflow.jwt.ttl",
+      "type": "java.time.Duration",
+      "description": "Erişim token'ının geçerlilik süresi.",
+      "defaultValue": "PT1H"
+    },
+    {
+      "name": "opsflow.bootstrap-admin.email",
+      "type": "java.lang.String",
+      "description": "Sistemde hiç kullanıcı yoksa oluşturulacak ilk admin'in e-postası."
+    },
+    {
+      "name": "opsflow.bootstrap-admin.password",
+      "type": "java.lang.String",
+      "description": "Sistemde hiç kullanıcı yoksa oluşturulacak ilk admin'in şifresi."
+    },
+    {
+      "name": "opsflow.cors.allowed-origins",
+      "type": "java.util.List<java.lang.String>",
+      "description": "API'ye tarayıcıdan erişebilecek frontend adresleri (virgülle ayrılmış)."
+    },
+    {
+      "name": "opsflow.integration.token",
+      "type": "java.lang.String",
+      "description": "Alertmanager webhook'u ve yedekleme betiği için paylaşılan token (Authorization: Token <değer>). Boşsa /api/integrations kapalıdır. En az 16 karakter."
+    }
+  ]
+}
