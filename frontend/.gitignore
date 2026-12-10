@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Yerel ortam ayarları
+.env
+.env.local
+coverage
