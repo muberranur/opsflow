@@ -38,6 +38,23 @@ services:
       postgres:
         condition: service_healthy
 
+  # OpsFlow arayüzü: http://localhost:4000 (nginx; /api isteklerini backend'e yönlendirir)
+  # Frontend kodu ayrı dalda geliştiriliyor; iki dal main'de birleşene kadar profil ile açılır:
+  #   docker compose --profile frontend up -d --build
+  frontend:
+    profiles: [frontend]
+    build:
+      context: ../frontend
+      args:
+        VITE_GRAFANA_URL: http://localhost:3000
+    container_name: opsflow-frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "4000:80"
+    depends_on:
+      - backend
+
   # Yalnızca yerel geliştirme için veritabanı arayüzü: http://localhost:5050
   pgadmin:
     image: dpage/pgadmin4:9
@@ -146,6 +163,13 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/opsflow-overview.json
+      # OpsFlow arayüzü (Metrikler / Loglar) Grafana panellerini iframe ile gömer:
+      # gömmeye izin verilir ve panolar giriş yapmadan salt okunur (Viewer) görülür.
+      # Grafana yalnızca localhost'a açık olduğu için laboratuvar ortamında kabul edilebilir;
+      # dışa açık bir kurulumda anonim erişim kapatılmalıdır.
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

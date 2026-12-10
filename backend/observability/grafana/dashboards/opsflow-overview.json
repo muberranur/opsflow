@@ -16,6 +16,31 @@
   "templating": {
     "list": [
       {
+        "name": "service",
+        "label": "Servis",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "label": "service",
+          "stream": "",
+          "type": 1,
+          "refId": "LokiVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(service)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": {
+          "text": "backend",
+          "value": "backend"
+        },
+        "sort": 1
+      },
+      {
         "name": "level",
         "label": "Log seviyesi",
         "type": "custom",
@@ -913,7 +938,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (level) (count_over_time({service=\"backend\", level=~\".+\"}[$__auto]))",
+          "expr": "sum by (level) (count_over_time({service=~\"$service\", level=~\".+\"}[$__auto]))",
           "legendFormat": "{{level}}"
         }
       ],
@@ -926,7 +951,7 @@
     {
       "id": 25,
       "type": "logs",
-      "title": "Backend logları",
+      "title": "Loglar ($service)",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -944,7 +969,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"backend\", level=~\"$level\"} |= \"$search\""
+          "expr": "{service=~\"$service\", level=~\"$level\"} |= \"$search\" | json message=\"message\", logger=\"log.logger\" | line_format \"{{ if .message }}{{ .message }}{{ else }}{{ __line__ }}{{ end }}\""
         }
       ],
       "fieldConfig": {

@@ -32,6 +32,7 @@ docker compose up -d --build
 
 | Arayüz | Adres | Not |
 |---|---|---|
+| OpsFlow arayüzü | http://localhost:4000 | `docker compose --profile frontend up -d --build` (frontend dalı birleşene kadar profil gerekir) |
 | OpsFlow API | http://localhost:8080 | `POST /api/auth/login` ile token alın |
 | Grafana | http://localhost:3000 | `admin` / `GRAFANA_ADMIN_PASSWORD`; "OpsFlow - Genel Bakış" panosu |
 | Prometheus | http://localhost:9090 | Alerts sekmesinde kurallar |
@@ -105,6 +106,8 @@ Yetki kontrolü backend'de yapılır (NFR-02); arayüzde gizlenen bir işlem API
 Tüm istekler `Authorization: Bearer <JWT>` ister (giriş ve entegrasyonlar hariç).
 Listeler sayfalıdır: `?page=0&size=20` → `{content, page, size, totalElements, totalPages}`.
 Hatalar: `{"status": 409, "message": "..."}`; doğrulama hatalarında ayrıca `errors` alanı.
+Zamanlar **UTC**'dir ve saat dilimi eki olmadan gönderilir (`2026-12-10T09:30:00`); istemci yerel saate çevirir.
+İsteklerde gönderilen zamanlar da UTC olmalıdır.
 
 | Method | Uç nokta | Açıklama |
 |---|---|---|
