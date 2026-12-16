@@ -137,8 +137,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         String selfUrl = demo.selfUrl().replaceAll("/+$", "");
         long api = createService(deniz, "opsflow-api", Environment.PRODUCTION, selfUrl + "/api/health",
                 "Platform", "OpsFlow'un kendi API'si (Spring Boot).");
-        long github = createService(deniz, "github-api", Environment.PRODUCTION, "https://api.github.com/zen",
-                "Platform", "Dış bağımlılık: GitHub REST API (CI/CD entegrasyonu).");
+        long github = createService(deniz, "github-api", Environment.PRODUCTION, "https://www.githubstatus.com/api/v2/status.json",
+                "Platform", "Dış bağımlılık: GitHub (CI/CD entegrasyonu); resmi durum sayfası izlenir.");
         long edge = createService(deniz, "cloudflare-edge", Environment.PRODUCTION,
                 "https://www.cloudflare.com/cdn-cgi/trace", "Network", "CDN / edge katmanı.");
         long payments = createService(deniz, "payment-gateway", Environment.STAGING, "https://httpbin.org/status/503",

@@ -4,7 +4,7 @@
 incident yönetimi, post-mortem, SLO / hata bütçesi ve yedek doğrulamayı tek bir web panelinde toplar.
 Altında tam bir Prometheus + Grafana + Loki gözlemlenebilirlik yığını çalışır.
 
-> **▶ Canlı demo:** _yayına alındıktan sonra bağlantı eklenecek_. Giriş ekranında **"Demo hesabıyla gir"**
+> **▶ Canlı demo: [opsflow-muberranur.vercel.app](https://opsflow-muberranur.vercel.app)**. Giriş ekranında **"Demo hesabıyla gir"**
 > düğmesine tıklamanız yeterli, kayıt gerekmez. Demo ücretsiz bir sunucuda çalışıyor; bir süre kullanılmazsa
 > uyku moduna geçer, bu yüzden ilk açılış yaklaşık bir dakika sürebilir.
 

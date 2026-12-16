@@ -9,7 +9,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)
 
-> **▶ Live demo:** _link will be added after deployment_. Click **"Demo hesabıyla gir"** (sign in with the demo account), no registration needed.
+> **▶ Live demo: [opsflow-muberranur.vercel.app](https://opsflow-muberranur.vercel.app)**. Click **"Demo hesabıyla gir"** (sign in with the demo account), no registration needed.
 > The demo runs on a free server that sleeps when idle, so the first load can take about a minute.
 > The interface is in Turkish.
 
