@@ -260,6 +260,7 @@ Son yedekten sonraki değişiklikler kaybolur (RPO). Süreyi incident zaman çiz
 | `HEALTH_CHECK_RETENTION` | `30d` | Kontrol geçmişi (en uzun SLO penceresi) |
 | `JWT_TTL` | `PT1H` | Token ömrü |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend adresleri |
+| `DATABASE_URL` | boş | Tek satırlık bağlantı adresi (`postgresql://kullanici:sifre@host/db?sslmode=require`, ör. Neon). `DB_URL` tanımlı değilse kullanılır |
 | `DEMO_MODE` | `false` | Canlı demo: ilk açılışta örnek veri ve `POST /api/auth/demo` ile şifresiz OPERATOR girişi |
 | `PORT` | `8080` | API portu (Render gibi platformlar kendisi verir) |
 | `DB_POOL_SIZE` | `10` | Veritabanı bağlantı havuzu (ücretsiz sunucuda 3 yeterli) |

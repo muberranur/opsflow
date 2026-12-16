@@ -25,15 +25,9 @@ Canlı demoda Prometheus, Grafana ve Loki yoktur, çünkü ücretsiz sunucuya s�
 3. Proje panelinde **Connect** düğmesine basın. Açılan pencerede:
    - **Connection pooling** seçeneğini **kapatın**. Flyway migration'ları doğrudan bağlantı ister.
    - Bağlantı dizesi şuna benzer: `postgresql://neondb_owner:ABC123@ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require`
-4. Bu dizeden üç değer çıkarın ve bir kenara not edin:
+4. Bu satırı olduğu gibi kopyalayın. Render'da `DATABASE_URL` olarak yapıştıracaksınız; backend adresi kendisi parçalarına ayırır.
 
-   | Render'daki ad | Değer (örneğe göre) |
-   |---|---|
-   | `DB_URL` | `jdbc:postgresql://ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require` |
-   | `DB_USERNAME` | `neondb_owner` |
-   | `DB_PASSWORD` | `ABC123` |
-
-   `DB_URL` değeri `jdbc:` ile başlar. Kullanıcı adı ve şifre adresin içinde değil, ayrı değişkenlerde durur.
+   Neon CLI ile (`neon init`) bağladıysanız aynı adres `.env.local` dosyasındaki `DATABASE_URL_UNPOOLED` satırındadır.
 
 ## 2. Backend: Render
 
@@ -43,7 +37,7 @@ Canlı demoda Prometheus, Grafana ve Loki yoktur, çünkü ücretsiz sunucuya s�
 
    | Değişken | Ne yazılacak |
    |---|---|
-   | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | 1. adımda not ettikleriniz |
+   | `DATABASE_URL` | 1. adımda kopyaladığınız Neon adresi (havuzsuz olan) |
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Kendi yönetici hesabınız (demo hesabından ayrı). Şifre en az 8 karakter. |
    | `CORS_ALLOWED_ORIGINS` | Şimdilik `https://opsflow.vercel.app` yazın. 4. adımda gerçek adresle değiştireceksiniz. |
 
@@ -85,7 +79,7 @@ Bundan sonra `main` dalına her push'ta Render (yalnızca `backend/` değiştiys
 |---|---|
 | Giriş ekranında "Sunucuya şu anda ulaşılamıyor" | Render'da **Logs** sekmesine bakın. Deploy bitmemiş veya hata vermiş olabilir. |
 | Tarayıcı konsolunda `CORS` hatası, giriş yapılamıyor | `CORS_ALLOWED_ORIGINS` değeri Vercel adresiyle birebir aynı olmalı: `https://` ile başlamalı, sonunda `/` olmamalı. |
-| Render loglarında `Connection refused`, `password authentication failed` veya `FlywayException` | `DB_URL` `jdbc:postgresql://` ile başlamalı, sonunda `?sslmode=require` olmalı. Neon'da connection pooling kapalı adres kullanılmalı. Kullanıcı adı ve şifreyi kontrol edin. |
+| Render loglarında `Connection refused`, `password authentication failed` veya `FlywayException` | `DATABASE_URL` `postgresql://` ile başlamalı ve `sslmode=require` içermeli. Neon'da connection pooling kapalı adres (`-pooler` içermeyen) kullanılmalı. |
 | Render loglarında `OutOfMemoryError` | `JAVA_TOOL_OPTIONS` değişkeninin `render.yaml` dosyasındaki gibi tanımlı olduğunu kontrol edin. |
 | Vercel'de sayfa yenileyince 404 | `frontend/vercel.json` dosyasının repoda olduğunu ve Root Directory'nin `frontend` seçildiğini kontrol edin. |
 
