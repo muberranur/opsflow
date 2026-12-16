@@ -32,7 +32,7 @@ docker compose up -d --build
 
 | Arayüz | Adres | Not |
 |---|---|---|
-| OpsFlow arayüzü | http://localhost:4000 | `docker compose --profile frontend up -d --build` (frontend dalı birleşene kadar profil gerekir) |
+| OpsFlow arayüzü | http://localhost:4000 | React paneli (nginx) |
 | OpsFlow API | http://localhost:8080 | `POST /api/auth/login` ile token alın |
 | Grafana | http://localhost:3000 | `admin` / `GRAFANA_ADMIN_PASSWORD`; "OpsFlow - Genel Bakış" panosu |
 | Prometheus | http://localhost:9090 | Alerts sekmesinde kurallar |
@@ -241,7 +241,7 @@ Son yedekten sonraki değişiklikler kaybolur (RPO). Süreyi incident zaman çiz
 ## Geliştirme
 
 ```bash
-./mvnw test                     # 75 birim/entegrasyon testi (H2, Flyway migration'ları dahil)
+./mvnw test                     # 79 birim/entegrasyon testi (H2, Flyway migration'ları dahil)
 ./mvnw spring-boot:run          # yerel çalıştırma (PostgreSQL gerekli: docker compose up -d postgres)
 ```
 
@@ -260,6 +260,12 @@ Son yedekten sonraki değişiklikler kaybolur (RPO). Süreyi incident zaman çiz
 | `HEALTH_CHECK_RETENTION` | `30d` | Kontrol geçmişi (en uzun SLO penceresi) |
 | `JWT_TTL` | `PT1H` | Token ömrü |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend adresleri |
+| `DEMO_MODE` | `false` | Canlı demo: ilk açılışta örnek veri ve `POST /api/auth/demo` ile şifresiz OPERATOR girişi |
+| `PORT` | `8080` | API portu (Render gibi platformlar kendisi verir) |
+| `DB_POOL_SIZE` | `10` | Veritabanı bağlantı havuzu (ücretsiz sunucuda 3 yeterli) |
+
+Herkese açık `GET /api/health` uç noktası `{"status":"UP","demo":false}` döner; hosting platformunun
+sağlık kontrolü ve arayüzün "sunucu uyanıyor" göstergesi bunu kullanır. Canlıya alma: [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 ## Bilinen kısıtlar
 

@@ -23,8 +23,7 @@ export function AuthProvider({ children }) {
     [queryClient],
   )
 
-  const login = useCallback(async (email, password) => {
-    const response = await api.post('/auth/login', { email, password })
+  const startSession = useCallback((response) => {
     const next = {
       accessToken: response.accessToken,
       expiresAt: Date.now() + response.expiresIn * 1000,
@@ -35,6 +34,14 @@ export function AuthProvider({ children }) {
     setSession(next)
     return next.user
   }, [])
+
+  const login = useCallback(
+    async (email, password) => startSession(await api.post('/auth/login', { email, password })),
+    [startSession],
+  )
+
+  // Canlı demo: şifresiz demo hesabı (backend'de DEMO_MODE açıksa çalışır)
+  const demoLogin = useCallback(async () => startSession(await api.post('/auth/demo')), [startSession])
 
   // Backend 401 dönerse veya token'ın süresi dolarsa oturum kapanır
   useEffect(() => onUnauthorized(() => logout('expired')), [logout])
@@ -54,12 +61,13 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(session),
       expired,
       login,
+      demoLogin,
       logout,
       // Yetki kontrolü backend'de yapılır; arayüz yalnızca yetkisiz düğmeleri gizler
       isAdmin: role === 'ADMIN',
       canOperate: role === 'ADMIN' || role === 'OPERATOR',
     }
-  }, [session, expired, login, logout])
+  }, [session, expired, login, demoLogin, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

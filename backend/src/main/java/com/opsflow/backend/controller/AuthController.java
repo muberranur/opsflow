@@ -29,6 +29,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    // Canlı demo: şifresiz demo hesabı girişi (yalnızca DEMO_MODE=true iken)
+    @PostMapping("/demo")
+    public ResponseEntity<LoginResponse> demoLogin() {
+        return ResponseEntity.ok(authService.demoLogin());
+    }
+
     // Oturum açmış kullanıcının bilgileri
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(CurrentUser currentUser) {

@@ -1,5 +1,6 @@
 package com.opsflow.backend.service;
 
+import com.opsflow.backend.config.DemoProperties;
 import com.opsflow.backend.dto.LoginRequest;
 import com.opsflow.backend.dto.LoginResponse;
 import com.opsflow.backend.dto.UserResponse;
@@ -35,6 +36,7 @@ public class AuthService {
     private final JwtEncoder jwtEncoder;
     private final Duration tokenTtl;
     private final AuditService auditService;
+    private final DemoProperties demo;
 
     // Kullanıcı bulunamasa da şifre karşılaştırması yapılır; böylece yanıt süresinden
     // e-postanın kayıtlı olup olmadığı anlaşılamaz.
@@ -44,7 +46,9 @@ public class AuthService {
                        PasswordEncoder passwordEncoder,
                        JwtEncoder jwtEncoder,
                        @Value("${opsflow.jwt.ttl:PT1H}") Duration tokenTtl,
-                       AuditService auditService) {
+                       AuditService auditService,
+                       DemoProperties demo) {
+        this.demo = demo;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
@@ -79,6 +83,29 @@ public class AuthService {
                 tokenTtl.toSeconds(),
                 UserResponse.from(user)
         );
+    }
+
+    /**
+     * Canlı demo için şifresiz giriş: yalnızca demo modu açıkken ve yalnızca demo
+     * hesabına (OPERATOR) token verir. Demo modu kapalıysa uç nokta yokmuş gibi 404 döner.
+     */
+    @Transactional
+    public LoginResponse demoLogin() {
+
+        if (!demo.enabled()) {
+            throw ApiException.notFound("Demo girişi bu ortamda kapalı.");
+        }
+
+        User user = userRepository.findByEmail(UserService.normalizeEmail(demo.email()))
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Demo hesabı henüz hazır değil. Lütfen birkaç saniye sonra tekrar deneyin."));
+
+        auditService.record(new CurrentUser(user.getId(), user.getEmail()),
+                AuditAction.LOGIN_SUCCEEDED, "USER", user.getId(), "demo");
+
+        return new LoginResponse(issueToken(user), "Bearer", tokenTtl.toSeconds(),
+                UserResponse.from(user));
     }
 
     private String issueToken(User user) {

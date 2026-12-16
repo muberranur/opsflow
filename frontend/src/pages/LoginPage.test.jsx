@@ -30,6 +30,29 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Giriş yap' }))
 
     await waitFor(() => expect(JSON.parse(localStorage.getItem('opsflow.session')).user.role).toBe('OPERATOR'))
-    expect(calls[0].body).toEqual({ email: 'op@test.local', password: 'password123' })
+    expect(calls.find((call) => call.path === '/api/auth/login').body).toEqual({
+      email: 'op@test.local',
+      password: 'password123',
+    })
+  })
+
+  it('demo modu kapalıyken demo düğmesini göstermez', async () => {
+    const calls = mockApi({ 'GET /api/health': { status: 'UP', demo: false } })
+    renderApp(<LoginPage />, { route: '/login', path: '/login' })
+
+    await waitFor(() => expect(calls.some((call) => call.path === '/api/health')).toBe(true))
+    expect(screen.queryByRole('button', { name: /Demo hesabıyla gir/ })).not.toBeInTheDocument()
+  })
+
+  it('demo modunda tek tıkla giriş yapar', async () => {
+    mockApi({
+      'GET /api/health': { status: 'UP', demo: true },
+      'POST /api/auth/demo': { accessToken: 'jwt', tokenType: 'Bearer', expiresIn: 3600, user: users.operator },
+    })
+    renderApp(<LoginPage />, { route: '/login', path: '/login' })
+
+    await userEvent.click(await screen.findByRole('button', { name: /Demo hesabıyla gir/ }))
+
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('opsflow.session')).accessToken).toBe('jwt'))
   })
 })

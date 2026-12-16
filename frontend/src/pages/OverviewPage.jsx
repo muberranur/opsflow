@@ -17,7 +17,7 @@ import PageHeader from '../components/PageHeader'
 import StatTile from '../components/StatTile'
 import StatusChip from '../components/StatusChip'
 import { Empty, ErrorState, Loading } from '../components/QueryState'
-import { grafanaDashboardUrl } from '../utils/grafana'
+import { GRAFANA_ENABLED, grafanaDashboardUrl } from '../utils/grafana'
 import { dashboardQuery } from '../api/queries'
 import { alertSeverity, alertSource, backupStatus, healthStatus, incidentPriority, labelOf, sloState } from '../utils/labels'
 import { formatDateTime, formatRelative } from '../utils/format'
@@ -68,15 +68,17 @@ export default function OverviewPage() {
         title="Genel Bakış"
         subtitle={`Son güncelleme: ${formatRelative(dataUpdatedAt)} · her 30 saniyede yenilenir`}
         actions={
-          <Button
-            variant="outlined"
-            endIcon={<OpenInNewRounded />}
-            href={grafanaDashboardUrl()}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Grafana panosu
-          </Button>
+          GRAFANA_ENABLED && (
+            <Button
+              variant="outlined"
+              endIcon={<OpenInNewRounded />}
+              href={grafanaDashboardUrl()}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Grafana panosu
+            </Button>
+          )
         }
       />
 

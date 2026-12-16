@@ -44,6 +44,10 @@ export function saveSession(session) {
   }
 }
 
+// Backend başka bir adresteyse (ör. canlı demoda Vercel + Render) VITE_API_URL ile verilir.
+// Boşsa istekler aynı adrese gider (geliştirmede Vite proxy'si, Docker'da nginx).
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+
 function buildUrl(path, params) {
   const url = new URL(`/api${path}`, window.location.origin)
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -51,7 +55,7 @@ function buildUrl(path, params) {
       url.searchParams.set(key, value)
     }
   })
-  return url.pathname + url.search
+  return API_BASE + url.pathname + url.search
 }
 
 export async function request(path, { method = 'GET', params, body, signal } = {}) {

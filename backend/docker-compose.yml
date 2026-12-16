@@ -39,10 +39,7 @@ services:
         condition: service_healthy
 
   # OpsFlow arayüzü: http://localhost:4000 (nginx; /api isteklerini backend'e yönlendirir)
-  # Frontend kodu ayrı dalda geliştiriliyor; iki dal main'de birleşene kadar profil ile açılır:
-  #   docker compose --profile frontend up -d --build
   frontend:
-    profiles: [frontend]
     build:
       context: ../frontend
       args:

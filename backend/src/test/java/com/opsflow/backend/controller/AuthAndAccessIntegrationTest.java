@@ -64,6 +64,16 @@ class AuthAndAccessIntegrationTest {
     // --- Giriş ---
 
     @Test
+    void demoLoginIsDisabledOutsideDemoMode() throws Exception {
+        mockMvc.perform(post("/api/auth/demo"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.demo").value(false));
+    }
+
+    @Test
     void bootstrapAdminCanLoginAndUseRealToken() throws Exception {
         String token = login(ADMIN_EMAIL, ADMIN_PASSWORD);
 

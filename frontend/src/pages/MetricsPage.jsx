@@ -5,7 +5,8 @@ import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
 import GrafanaPanel from '../components/GrafanaPanel'
-import { grafanaDashboardUrl } from '../utils/grafana'
+import GrafanaUnavailable from '../components/GrafanaUnavailable'
+import { GRAFANA_ENABLED, grafanaDashboardUrl } from '../utils/grafana'
 import PageHeader from '../components/PageHeader'
 import TimeRangeSelect from '../components/TimeRangeSelect'
 
@@ -46,6 +47,15 @@ const groups = [
  */
 export default function MetricsPage() {
   const [from, setFrom] = useState('now-1h')
+
+  if (!GRAFANA_ENABLED) {
+    return (
+      <>
+        <PageHeader title="Metrikler" subtitle="Prometheus metrikleri · Grafana panelleri (FR-05, FR-06)" />
+        <GrafanaUnavailable what="Metrik panelleri" />
+      </>
+    )
+  }
 
   return (
     <>

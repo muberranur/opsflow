@@ -5,7 +5,8 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
 import GrafanaPanel from '../components/GrafanaPanel'
-import { GRAFANA_URL } from '../utils/grafana'
+import GrafanaUnavailable from '../components/GrafanaUnavailable'
+import { GRAFANA_ENABLED, GRAFANA_URL } from '../utils/grafana'
 import PageHeader from '../components/PageHeader'
 import SelectFilter from '../components/SelectFilter'
 import TimeRangeSelect from '../components/TimeRangeSelect'
@@ -43,6 +44,15 @@ export default function LogsPage() {
   const text = useDebounced(search.trim(), 500)
 
   const vars = { service: service || '$__all', level: level || '$__all', search: text }
+
+  if (!GRAFANA_ENABLED) {
+    return (
+      <>
+        <PageHeader title="Loglar" subtitle="Loki · servis, seviye, metin ve zaman filtresiyle arama (FR-07)" />
+        <GrafanaUnavailable what="Log arama" />
+      </>
+    )
+  }
 
   return (
     <>

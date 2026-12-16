@@ -1,0 +1,45 @@
+# Render Blueprint: OpsFlow API'yi ücretsiz planda canlıya alır.
+# Kurulum adımları: docs/DEPLOYMENT.md
+#
+# Veritabanı Render'da değil Neon'da (ücretsiz ve süresiz PostgreSQL);
+# bağlantı bilgileri ilk kurulumda Render panelinde sorulur (sync: false).
+services:
+  - type: web
+    name: opsflow-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    # Yalnızca backend değişince yeniden deploy et
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      # Neon bağlantısı, ör. jdbc:postgresql://ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Frontend adresi (Vercel), ör. https://opsflow.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Kendi yönetici hesabın (demo hesabından ayrı)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Render rastgele ve güçlü bir değer üretir
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      # Ücretsiz plan: 512 MB bellek. Küçük bağlantı havuzu ve hafif JVM ayarları.
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:TieredStopAtLevel=1"

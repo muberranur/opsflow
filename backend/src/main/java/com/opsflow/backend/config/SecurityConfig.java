@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * Yetki kuralları (NFR-02: kontrol backend katmanında yapılır):
- * - POST /api/auth/login: herkese açık
+ * - POST /api/auth/login, GET /api/health: herkese açık (POST /api/auth/demo yalnızca demo modunda)
  * - /api/users: listeleme Admin/Operator, değişiklik yalnızca Admin
  * - Incident silme: yalnızca Admin
  * - SLO tanımları: değişiklik yalnızca Admin
@@ -47,6 +47,10 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        // Demo girişi: demo modu kapalıysa 404 döner (AuthService)
+                        .requestMatchers(HttpMethod.POST, "/api/auth/demo").permitAll()
+                        // Herkese açık canlılık kontrolü (hosting platformu ve frontend kullanır)
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers("/error").permitAll()
 
                         // Actuator ayrı (dışarıya kapalı) management portunda çalışır;

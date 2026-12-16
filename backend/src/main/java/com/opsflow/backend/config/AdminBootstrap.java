@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * ilk admin kullanıcısını oluşturur. Kullanıcı varsa hiçbir şey yapmaz.
  */
 @Component
+@Order(1) // DemoDataSeeder'dan önce: demo kullanıcıları "sistemde kullanıcı var" sayılmasın
 public class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);

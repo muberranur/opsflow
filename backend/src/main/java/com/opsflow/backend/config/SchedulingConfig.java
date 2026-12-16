@@ -6,6 +6,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties(HealthCheckProperties.class)
+@EnableConfigurationProperties({HealthCheckProperties.class, DemoProperties.class})
 public class SchedulingConfig {
 }

@@ -22,7 +22,8 @@ Varsayılan adresler `.env.example` dosyasında; farklıysa `.env` dosyası olu�
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `VITE_API_PROXY` | `http://localhost:8080` | Geliştirmede `/api` isteklerinin gideceği backend |
-| `VITE_GRAFANA_URL` | `http://localhost:3000` | Metrikler ve Loglar ekranlarındaki gömülü paneller |
+| `VITE_GRAFANA_URL` | `http://localhost:3000` (yalnızca `npm run dev`) | Metrikler ve Loglar ekranlarındaki gömülü paneller; derlenmiş sürümde boşsa bu ekranlar "demoda kapalı" açıklaması gösterir |
+| `VITE_API_URL` | boş (aynı adres) | Backend ayrı bir adresteyse, ör. canlı demoda Render adresi ([canlıya alma](../docs/DEPLOYMENT.md)) |
 
 | Komut | Ne yapar |
 |---|---|
